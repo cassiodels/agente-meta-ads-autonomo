@@ -1,38 +1,46 @@
-# 📘 Playbook de Estratégias Meta Ads (ODAX & Performance Moderna)
+# 📘 Playbook de Estratégias Meta Ads (Andromeda, Advantage+ & ODAX)
 
-> **Documento de Inteligência e Melhores Práticas de Tráfego**  
-> *Base de Conhecimento para o Agente e Gestores*
+> **Base de Diretrizes Oficiais do Agente Estrategista**  
+> *Última atualização: 2026-11-28 | Ciclo de revisão: a cada 90 dias*
 
 ---
 
-## 1. 🎯 Objetivos de Campanha (ODAX) e Quando Usar Cada Um
+## 1. ⏳ Quando `AGUARDAR` (Regra Absoluta contra Ansiedade)
+1. **Janela de Estabilização (48h–72h):** Edições significativas (trocar criativo, adicionar anúncio, alterar público ou variar orçamento > 20%) reiniciam o aprendizado. Se houve alteração relevante há menos de `min_learning_phase_days` (padrão 3 dias) ou o conjunto está em `LEARNING`, a decisão obrigatória é **`AGUARDAR`**.
+2. **Massa Crítica Estatística:** Nunca reagir a ruído de poucas impressões. Só avaliar Stop-Loss após pelo menos **1.000 impressões** ou **2x o CPA alvo** investidos no anúncio.
+3. **`LEARNING_LIMITED` (Aprendizado Limitado):** Em verbas enxutas (ex.: R$ 200/mês), é normal a Meta exibir *Learning Limited* por não atingir ~50 eventos em 7 dias. **Isso não é punição nem defeito.** Se o CPA estiver saudável, manter rodando normalmente sem mexer.
 
-| Objetivo na Meta | Quando Usar | Alerta do Agente |
+---
+
+## 2. 🔥 Fadiga Criativa (Motor Andromeda) & Stop-Loss
+Na entrega atual da Meta, a fadiga segue a ordem: `Queda de CTR / retenção 3s` → `CPM sobe` → `Conversão cai` → `CPA dispara`.
+- **Frequência < 2.5:** Saudável (`MANTER`).
+- **Frequência 2.5 a 3.4:** Zona de atenção — monitorar queda de CTR (>= 25% semana contra semana).
+- **Frequência >= 3.5 + CPA acima do limite (ou CTR em queda):** Fadiga confirmada (`SOLICITAR_NOVO_CRIATIVO` do catálogo ou `BRIEFING_NOVO_CRIATIVO`).
+- **Stop-Loss por Anúncio Individual:** Pausar anúncio apenas após massa crítica (`gasto >= 2x CPA alvo` com 0 conversões e `>= 1.000 impressões`, ou `CPA > 1.5x` do limite após `>= 2x CPA` gasto).
+- **Escala Segura:** Sugerir aumento gradual de **15% a 20%** a cada poucos dias (sempre mediante confirmação do usuário no Painel Web).
+
+---
+
+## 3. 🏗️ Conta Existente vs. Conta Virgem (`COLD_START`)
+- **Consolidação (Verbas Enxutas):** Concentrar em **1 campanha por objetivo** e **1 conjunto amplo (Advantage+ Audience)** com **2 a 3 criativos distintos** (ex.: vídeo vertical 9:16 + imagem estática). A diversidade criativa atua como segmentação no algoritmo Andromeda.
+- **Conta Existente:** Primeiro adequar o orçamento consolidado da conta ao teto mensal (`ADEQUAR_ORCAMENTO` se a projeção estourar) e pausar anúncios perdedores antes de propor novos criativos.
+- **Conta Virgem (`COLD_START`):** Se não houver campanhas, criar 1 campanha + 1 conjunto amplo inicial **`PAUSED`** respeitando o teto e usar os primeiros criativos da pasta `assets/`. Se não houver criativos, enviar briefing simples para o usuário produzir.
+
+---
+
+## 4. 🎯 Métricas por Objetivo (ODAX)
+| Objetivo na Meta | Métrica Principal | Regra de Julgamento |
 | :--- | :--- | :--- |
-| **`OUTCOME_LEADS`** *(Cadastros / Formulários)* | Ideal para captação de contatos qualificados para **Grupos VIP de WhatsApp**. Otimiza para quem tem hábito de preencher e entrar. | Prioridade máxima para a fase atual do projeto. |
-| **`OUTCOME_ENGAGEMENT`** *(Mensagens / Direct)* | Ideal para a fase de **Comentários no Post / Envio de Link por Direct**. Gera conversas no direct ou WhatsApp. | Usar quando implementar o fluxo de automação de direct. |
-| **`OUTCOME_TRAFFIC`** *(Cliques no Link)* | Apenas para gerar volume bruto ou alimentar pixels novos. **Não otimiza para conversão real.** | ⚠️ Alerta: Evitar para grupos VIP, pois costuma trazer cliques ociosos e CPA alto. |
-| **`OUTCOME_SALES`** *(Vendas no Site)* | Para e-commerce direto com checkout e catálogo de produtos. | Não aplicável para entrada em grupos VIP. |
+| **`OUTCOME_LEADS`** | CPL (Custo por Cadastro) | Prioridade para Grupos VIP/Serviços; usar formulário nativo se não houver site. |
+| **`OUTCOME_SALES`** | CPA de Compra / ROAS | Avaliar custo por conversão dentro da margem; se volume for baixo, subir evento temporário. |
+| **`OUTCOME_ENGAGEMENT`** | Custo por Conversa / CTR | Ideal para WhatsApp direto ou automação de Direct. |
+| **`OUTCOME_TRAFFIC`** | CPC / CTR (> 1.7%) | Alerta caso o negócio busque conversões reais (evitar cliques ociosos). |
 
 ---
 
-## 2. 🛡️ Otimização Segura & Fase de Aprendizado
-
-1. **Janela Mínima de Estabilização:**
-   - Todo conjunto de anúncios novo ou alterado precisa de no mínimo **72 horas (3 dias)** sem novas intervenções para sair da fase de aprendizado.
-2. **Variação Máxima de Orçamento:**
-   - Nunca aumentar ou diminuir mais de **20% de orçamento diário a cada 24-48 horas** em conjuntos em fase de aprendizado, sob pena de reiniciar o algoritmo.
-3. **Métrica de Saturação (Frequência):**
-   - **Frequência 7d < 2.0:** Saudável.
-   - **Frequência 7d entre 2.2 e 2.8:** Alerta de atenção (início de saturação).
-   - **Frequência 7d > 3.0 acompanhada de alta no CPA:** Saturação confirmada. O agente deve sugerir pausar o criativo e ativar novo formato.
-
----
-
-## 3. 🎨 Estratégia de Criativos para o Nicho Tech & Gamer
-
-1. **Variedade de Formatos:**
-   - **Feed (1:1 ou 4:5):** Imagens com contraste alto (estilo neon, dark mode) destacando o menor preço ou bug de valor.
-   - **Stories / Reels (9:16):** Vídeos curtos de 10 a 20s mostrando a tela do PC ou unboxing de periféricos.
-2. **Regra Inviolável de Transparência:**
-   - **Isenção de Loja:** Deixar explícito que o grupo não é loja e não vende nada diretamente, apenas garimpa ofertas de lojas confiáveis.
+## 5. 💡 Briefing Simples Quando Nenhum Criativo Atende
+Se o catálogo não possuir criativo aderente à estratégia atual, **nunca forçar um anúncio inadequado**. Entregar ao usuário um roteiro direto com:
+1. **Formato recomendado** (ex.: vídeo 9:16 de 15s ou imagem 1:1/4:5).
+2. **Gancho dos primeiros 3 segundos** (frase ou cena para parar o scroll).
+3. **O que mostrar na tela + texto curto na imagem/vídeo**.

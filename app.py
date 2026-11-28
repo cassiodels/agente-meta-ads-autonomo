@@ -443,6 +443,42 @@ with tab_update:
             st.success(f"✅ Modelos prontos (ordem de prioridade): {', '.join(ativos)}")
 
     st.write("---")
+    st.subheader("📘 Atualização Trimestral das Diretrizes (Playbook Meta Ads)")
+    from core.skills.playbook_updater import (
+        get_playbook_status,
+        fetch_playbook_update_proposal,
+        load_playbook_draft,
+        approve_playbook_draft,
+    )
+    pb_status = get_playbook_status()
+    st.caption(
+        f"Última atualização oficial: **{pb_status['last_updated']}** "
+        f"({pb_status['days_elapsed']} dia(s) atrás | ciclo recomendado: 90 dias)."
+    )
+
+    if st.button("🌐 Pesquisar Novidades Meta Ads na Internet (Gemini Search)"):
+        gemini_key = os.getenv("GEMINI_API_KEY", "")
+        with st.spinner("Buscando diretrizes atuais de Meta Ads (Andromeda, Advantage+, Políticas)..."):
+            try:
+                prop = fetch_playbook_update_proposal(gemini_key)
+                st.session_state["playbook_summary"] = prop.get("changes_summary", "")
+                st.success(f"✅ Pesquisa concluída via `{prop.get('model_used')}`! Revise abaixo antes de aprovar.")
+                st.rerun()
+            except Exception as e:
+                st.error(f"Não foi possível pesquisar novidades agora: {e}")
+
+    draft_pb = load_playbook_draft()
+    if draft_pb:
+        if st.session_state.get("playbook_summary"):
+            st.info(f"**Resumo das mudanças encontradas:** {st.session_state['playbook_summary']}")
+        edited_pb = st.text_area("Revisão do Novo Playbook antes de salvar:", value=draft_pb, height=320)
+        if st.button("✅ Aprovar e Salvar Novo Playbook"):
+            if approve_playbook_draft(edited_pb):
+                st.session_state.pop("playbook_summary", None)
+                st.success("✅ Novo Playbook Meta Ads aprovado e salvo oficialmente!")
+                st.rerun()
+
+    st.write("---")
     st.subheader("⬇️ Atualizar Código do Sistema (Git)")
     st.caption("Baixa as últimas melhorias do GitHub mantendo intactos os seus clientes, senhas (.env) e memórias.")
     if st.button("⬇️ Baixar Atualizações do GitHub"):

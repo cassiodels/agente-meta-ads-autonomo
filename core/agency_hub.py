@@ -78,19 +78,25 @@ class AgencyHub:
                     available_assets=new_assets,
                     ad_insights=ad_insights,
                     active_ads=ads,
+                    adsets=adsets,
+                    budget_status=budget_health,
+                    catalog_entries=cataloged_entries,
                     folder_name=folder.name,
                 )
 
-                if budget_health["status"] == "EXCEEDED":
+                if evaluation["action"] == "AGUARDAR":
+                    status_icon = "⏳"
+                    pending_action = evaluation
+                elif budget_health["status"] == "EXCEEDED":
                     status_icon = "🚨"
-                    pending_action = {
+                    pending_action = evaluation if evaluation["action"] == "ADEQUAR_ORCAMENTO" else {
                         "action": "ORCAMENTO_EXCEDIDO",
                         "reason": budget_health["alert"],
                         "briefing": None,
                     }
                 elif budget_health["status"] == "PROJECTED_EXCEEDED":
                     status_icon = "⚠️"
-                    pending_action = {
+                    pending_action = evaluation if evaluation["action"] == "ADEQUAR_ORCAMENTO" else {
                         "action": "PROJECAO_ACIMA_TETO",
                         "reason": budget_health["alert"],
                         "briefing": None,

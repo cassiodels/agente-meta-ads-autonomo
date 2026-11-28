@@ -111,11 +111,15 @@ class TelegramInteractiveBot:
         menu = self.hub.format_central_menu(overview)
         self.send_message(menu["text"], menu["reply_markup"])
 
-    def _collect_account_diagnosis(self, folder: str, cfg: dict, new_assets: list) -> dict:
-        memory = MemoryManager(ACCOUNTS_DIR / folder / "memory.json").load()
+    def _collect_account_diagnosis(self, folder: str, cfg: dict, new_assets: list, use_ai_council: bool = False) -> dict:
+        account_dir = ACCOUNTS_DIR / folder
+        memory = MemoryManager(account_dir / "memory.json").load()
         auditor = AdAuditor(cfg, memory, folder_name=folder)
         rules = RulesEngine(cfg)
         meta = MetaClient(self.meta_token, cfg.get("meta_ad_account_id", ""))
+        catalog_entries = AssetManager(account_dir).get_available_cataloged_entries()
+        persona_file = account_dir / "persona.md"
+        persona_text = persona_file.read_text(encoding="utf-8") if persona_file.exists() else ""
 
         insights_7d = meta.get_insights("last_7d")
         insights_month = meta.get_insights("this_month")
@@ -135,7 +139,13 @@ class TelegramInteractiveBot:
             available_assets=new_assets,
             ad_insights=ad_insights,
             active_ads=ads,
+            adsets=adsets,
+            budget_status=budget_status,
+            catalog_entries=catalog_entries,
             folder_name=folder,
+            persona_text=persona_text,
+            api_key=self.gemini_key,
+            use_ai_council=use_ai_council,
         )
         return {"diag": diag, "budget": budget_status}
 
@@ -157,9 +167,10 @@ class TelegramInteractiveBot:
         buttons = []
 
         try:
-            info = self._collect_account_diagnosis(folder, cfg, new_assets)
+            info = self._collect_account_diagnosis(folder, cfg, new_assets, use_ai_council=True)
             b = info["budget"]
             diag = info["diag"]
+            action = diag["action"]
             lines.extend([
                 f"💰 *Orçamento Consolidado da Conta:*",
                 f"   • Teto Mensal: R$ {b['monthly_max']:.2f} | Gasto Mês: R$ {b['current_month_spend']:.2f}",
@@ -167,23 +178,31 @@ class TelegramInteractiveBot:
                 f"   • Folga Real: *R$ {b['available_monthly_budget']:.2f}* (até R$ {b['available_daily_budget']:.2f}/dia)",
                 f"   • Topologia: _{b['recommended_topology']}_",
                 "",
-                f"🧠 *Diagnóstico:* `{diag['action']}`",
+                f"🧠 *Diagnóstico ({diag.get('decided_by', 'Auditor')}):* `{action}`",
                 f"   • {diag.get('reason', '')}",
             ])
             if b.get("alert"):
                 lines.append(f"\n{b['alert']}")
             if diag.get("briefing"):
                 lines.append(f"\n{diag['briefing']}")
-            if diag["action"] == "PAUSAR_ANUNCIO" and diag.get("target_ad_id"):
-                buttons.append([{
-                    "text": f"⏸️ Pausar Anúncio: {diag.get('target_ad_name', '')[:25]}",
-                    "callback_data": f"pausead|{folder}|{diag['target_ad_id']}",
-                }])
-            if diag["action"] == "COLD_START" or not default_adset:
-                buttons.append([{
-                    "text": "🏗️ Criar Campanha/Conjunto Inicial (PAUSED)",
-                    "callback_data": f"initcamp|{folder}",
-                }])
+            if action == "AGUARDAR":
+                lines.append("\n⏳ _Alterações bloqueadas até completar a janela de aprendizado/dados._")
+            else:
+                if action == "PAUSAR_ANUNCIO" and diag.get("target_ad_id"):
+                    buttons.append([{
+                        "text": f"⏸️ Pausar Anúncio: {diag.get('target_ad_name', '')[:25]}",
+                        "callback_data": f"pausead|{folder}|{diag['target_ad_id']}",
+                    }])
+                if action == "ADEQUAR_ORCAMENTO" and diag.get("target_object_id"):
+                    buttons.append([{
+                        "text": f"⏸️ Adequar Orçamento: Pausar {diag.get('target_object_name', '')[:20]}",
+                        "callback_data": f"pauseobj|{folder}|{diag['target_object_id']}",
+                    }])
+                if action == "COLD_START" or not default_adset:
+                    buttons.append([{
+                        "text": "🏗️ Criar Campanha/Conjunto Inicial (PAUSED)",
+                        "callback_data": f"initcamp|{folder}",
+                    }])
         except MetaTokenExpiredError:
             lines.append("🔑 *Token da Meta expirado!* Atualize no Painel Web.")
         except Exception as e:
@@ -465,19 +484,19 @@ class TelegramInteractiveBot:
         )
         self.send_hub_menu()
 
-    def pause_target_ad(self, folder: str, ad_id: str):
+    def pause_target_ad(self, folder: str, ad_id: str, label: str = "Anúncio"):
         self._refresh_env_tokens()
         account_dir = ACCOUNTS_DIR / folder
         cfg = _read_json(account_dir / "config.json", {})
         try:
             MetaPublisher(self.meta_token, cfg).pause_object(ad_id)
         except Exception as e:
-            self.send_message(f"❌ Erro ao pausar anúncio {ad_id}: {e}", markdown=False)
+            self.send_message(f"❌ Erro ao pausar {label.lower()} {ad_id}: {e}", markdown=False)
             return
         MemoryManager(account_dir / "memory.json").add_learning(
-            f"Anúncio {ad_id} pausado por Stop-Loss (CPA acima do limite).", score=7, category="stop_loss"
+            f"{label} {ad_id} pausado mediante aprovação no Telegram.", score=7, category="otimizacao"
         )
-        self.send_message(f"⏸️ Anúncio {ad_id} pausado com sucesso na Meta Ads!", markdown=False)
+        self.send_message(f"⏸️ {label} {ad_id} pausado com sucesso na Meta Ads!", markdown=False)
         self.send_hub_menu()
 
     def create_starter_structure(self, folder: str):
@@ -552,7 +571,9 @@ class TelegramInteractiveBot:
         elif action == "activate":
             self.activate_pending_ad(folder)
         elif action == "pausead" and extra:
-            self.pause_target_ad(folder, extra)
+            self.pause_target_ad(folder, extra, label="Anúncio")
+        elif action == "pauseobj" and extra:
+            self.pause_target_ad(folder, extra, label="Conjunto")
         elif action == "initcamp":
             self.create_starter_structure(folder)
 
