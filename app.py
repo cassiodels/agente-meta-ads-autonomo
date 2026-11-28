@@ -480,13 +480,37 @@ with tab_update:
 
     st.write("---")
     st.subheader("⬇️ Atualizar Código do Sistema (Git)")
-    st.caption("Baixa as últimas melhorias do GitHub mantendo intactos os seus clientes, senhas (.env) e memórias.")
-    if st.button("⬇️ Baixar Atualizações do GitHub"):
-        res = subprocess.run(["git", "pull", "origin", "main"], cwd=str(BASE_DIR), capture_output=True, text=True)
-        if res.returncode == 0:
-            st.success(f"✅ Sistema atualizado!\n\n{res.stdout}")
-        else:
-            st.error(f"❌ Não foi possível atualizar via Git:\n{res.stderr}")
+    if (BASE_DIR / ".git").exists():
+        st.caption("Baixa as últimas melhorias do GitHub mantendo intactos os seus clientes, senhas (.env) e memórias.")
+        if st.button("⬇️ Baixar Atualizações do GitHub"):
+            res = subprocess.run(["git", "pull", "origin", "main"], cwd=str(BASE_DIR), capture_output=True, text=True)
+            if res.returncode == 0:
+                st.success(f"✅ Sistema atualizado!\n\n{res.stdout}")
+            else:
+                st.error(f"❌ Não foi possível atualizar via Git:\n{res.stderr}")
+    else:
+        st.info(
+            "🐳 Este painel está rodando dentro de um **container Docker** (por segurança, a pasta `.git` fica fora do container, no host da VPS). "
+            "Você pode verificar abaixo se há atualizações disponíveis e aplicar no servidor com o comando pronto."
+        )
+        if st.button("🔎 Verificar Última Versão no GitHub"):
+            import requests
+            try:
+                r = requests.get(
+                    "https://api.github.com/repos/cassiodels/agente-meta-ads-autonomo/commits/main",
+                    timeout=10,
+                )
+                if r.status_code == 200:
+                    c = r.json()
+                    sha = c.get("sha", "")[:7]
+                    msg = (c.get("commit", {}).get("message") or "").splitlines()[0]
+                    dt = c.get("commit", {}).get("author", {}).get("date", "")
+                    st.success(f"✅ Último commit em `main`: `{sha}` ({dt}) — {msg}")
+                else:
+                    st.warning(f"Não foi possível consultar o GitHub (HTTP {r.status_code}).")
+            except Exception as e:
+                st.error(f"Erro ao consultar GitHub: {e}")
+        st.code("cd ~/agente-meta-ads-autonomo\ngit pull origin main && docker compose up -d --build", language="bash")
 
     playbook_file = DOCS_DIR / "playbook_meta.md"
     if playbook_file.exists():

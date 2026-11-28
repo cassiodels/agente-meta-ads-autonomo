@@ -103,10 +103,10 @@ Inspirado nos padrões de engenharia de agentes modernos (Claude Code, Anthropic
   - Sugere aumento ou redução de orçamento (nunca altera sem que o usuário modifique pelo painel).
 - **`CopyRefiner` (Redator & Copiloto com Loop de Feedback):**
   - Gera variações iniciais e suporta o botão `[ ✏️ Ajustar ]` do Telegram, refinando a copy com base no feedback textual do usuário.
-- **`ComplianceGuard` (Auditor de Políticas e Isenção):**
-  - Valida regras da Meta e garante a presença obrigatória da cláusula de isenção (*"Não somos loja e não vendemos produtos"*).
-- **`AudienceManager` (Gestor de Públicos):**
-  - Monitora saturação e cria Públicos Personalizados e Semelhantes (Lookalike 1%) via Meta Graph API.
+- **`ComplianceGuard` (Auditor de Políticas Globais):**
+  - Valida políticas globais da Meta (regras específicas de cada negócio ficam nas Observações da Persona).
+- **`AudienceManager` (Gestor de Públicos — base preparatória):**
+  - Esqueleto inicial no MVP para listagem/criação básica; expansão completa planejada para a v2.
 - **`MetaPublisher` (Executor Seguro):**
   - Publica e altera anúncios na API apenas sob confirmação explícita.
 
@@ -144,10 +144,14 @@ Para que qualquer pessoa (mesmo sem conhecimento de código ou terminal) consiga
 - **Painel 100% Sem Código:** `app.py` (local & VPS) centraliza onboarding, upload múltiplo de mídias, revisão editável da Persona otimizada por IA antes de salvar oficialmente, travas, segmentação, ativos e atualização via `git pull`.
 - **Catálogo Pré-Analisado de Criativos (`assets_catalog.json`):** O usuário sobe várias mídias e cataloga 1 única vez com IA pelo painel; no Telegram, o agente escolhe autonomamente o melhor criativo cruzando catálogo + insights da conta (sem reenviar imagens) e oferece o botão `🔀 Trocar Criativo`.
 - **Trava Orçamentária Global Consolidada (`act_...`):** `RulesEngine.evaluate_consolidated_account_budget` soma o gasto realizado no mês + orçamento comprometido das campanhas CBO e conjuntos ABO ativos (sem dupla contagem), com Hard Stop programático no `MetaPublisher`.
+- **Arquitetura de Decisão em 2 Camadas (`AdAuditor`):** Camada 1 determinística (0 tokens) com estado explícito `AGUARDAR` (fase de aprendizado / < 3 dias / massa crítica < 1.000 impressões), tratamento de `LEARNING_LIMITED` sem alarme falso, `ADEQUAR_ORCAMENTO`, Stop-Loss por objetivo ODAX e Camada 2 (Estrategista IA) acionada somente quando há sinal real.
+- **Atualização Trimestral do Playbook (`playbook_updater.py`):** Checagem automática de 90 dias + busca na web via Gemini Search Grounding com aprovação humana no Painel.
+- **Ambiente Docker & Permissões:** Gravação in-place no `.env` (sem `Errno 16`), limpeza dinâmica do `st.file_uploader` e detecção de ambiente Docker na aba de atualizações.
 
 ---
 
 ## 10. 🔮 Backlog da v2 (Não implementar no MVP)
+- **Gestão Avançada de Públicos:** Remarketing de engajamento (Instagram/Página/Formulário 30d e 90d), Públicos Semelhantes (Lookalike 1%–2%), Segmentação por Cidade/Raio (km) para negócios locais e pesquisa de Interesses Detalhados via Meta API (integrando e expandindo o esqueleto `core/skills/audience_manager.py`).
 - **Nota de Otimização / Saúde da Conta (Score 0–10 ou 0–100):** Indicador simples no relatório diário e no painel para o usuário saber de imediato se a conta de anúncios está indo bem ou não (ponderando CPA vs. meta, CTR, frequência e uso do orçamento).
 - **Automação de Direct / Comentários no Instagram:** Envio automático de link por mensagem direta para quem comentar em posts.
 - **Análise de Conteúdo Orgânico:** Leitura e aproveitamento de posts orgânicos do Instagram da marca.
